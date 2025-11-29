@@ -10,7 +10,8 @@
                             <thead>
                                 <tr>
                                     <th>@lang('Name')</th>
-                                    <th>@lang('Campaign Count')</th>
+                                    <th>@lang('Slug')</th>
+                                    <th>@lang('Description')</th>
                                     <th>@lang('Status')</th>
                                     <th>@lang('Action')</th>
                                 </tr>
@@ -26,13 +27,21 @@
                                                 <span class="name">{{ __($category->name) }}</span>
                                             </div>
                                         </td>
-                                        <td>{{ $category->campaigns_count }}</td>
+                                        <td>
+                                            <span class="text--small">{{ $category->slug }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="text--small">{{ Str::limit($category->description, 50) }}</span>
+                                        </td>
+                                      
                                         <td>
                                             @php echo $category->statusBadge; @endphp
                                         </td>
                                         <td>
                                             <div class="button--group">
-                                                <button type="button" class="btn btn-outline--primary btn-sm editButton" data-category="{{ $category }}" data-image="{{ getImage(getFilepath('category') . '/' . $category->image, getFileSize('category')) }}">
+                                                <button type="button" class="btn btn-outline--primary btn-sm editButton" 
+                                                    data-category="{{ $category }}" 
+                                                    data-image="{{ getImage(getFilepath('category') . '/' . $category->image, getFileSize('category')) }}">
                                                     <i class="las la-pen"></i>@lang('Edit')
                                                 </button>
 
@@ -83,9 +92,23 @@
                 <form method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="modal-body">
+                        <div class="row">
+                            <div class="col-lg-6">
+                                <div class="form-group">
+                                    <label>@lang('Name')</label>
+                                    <input type="text" class="form-control" name="name" required>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="form-group">
+                                    <label>@lang('Slug')</label>
+                                    <input type="text" class="form-control" name="slug" required>
+                                </div>
+                            </div>
+                        </div>
                         <div class="form-group">
-                            <label>@lang('Name')</label>
-                            <input type="text" class="form-control" name="name" required>
+                            <label>@lang('Description')</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
                         </div>
                         <div class="form-group">
                             <label>@lang('Image')<span class="text--danger">*</span></label>
@@ -125,6 +148,8 @@
                 modal.find('.modal-title').text(`@lang('Update Category')`);
                 modal.find('form').attr('action', `{{ route('admin.category.store', '') }}/${category.id}`);
                 modal.find('[name=name]').val(category.name);
+                modal.find('[name=slug]').val(category.slug);
+                modal.find('[name=description]').val(category.description);
                 modal.find('.image-upload-preview').attr('style', `background-image: url(${$(this).data('image')})`);
                 modal.modal('show')
             });

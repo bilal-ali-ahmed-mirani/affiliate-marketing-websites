@@ -2,68 +2,35 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Constants\Status;
-use App\Http\Controllers\Controller;
-use App\Lib\CurlRequest;
-use App\Models\AdminNotification;
-use App\Models\Advertiser;
-use App\Models\Campaign;
-use App\Models\Conversion;
-use App\Models\Deposit;
-use App\Models\Transaction;
-use App\Models\User;
-use App\Models\UserLogin;
-use App\Models\Withdrawal;
-use App\Rules\FileTypeValidate;
 use Carbon\Carbon;
+use App\Models\User;
+use App\Models\Store;
+use App\Models\Deposit;
+use App\Lib\CurlRequest;
+use App\Models\Campaign;
+use App\Constants\Status;
+use App\Models\UserLogin;
+use App\Models\Advertiser;
+use App\Models\Conversion;
+use App\Models\Subscriber;
+use App\Models\Withdrawal;
+use App\Models\Transaction;
 use Illuminate\Http\Request;
+use App\Rules\FileTypeValidate;
+use App\Models\AdminNotification;
+use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller {
-    public function dashboard() {
-        $pageTitle = 'Dashboard';
+  public function dashboard() {
+    $pageTitle = 'Dashboard';
 
-        // User Info
-        $widget['total_users']             = User::count();
-        $widget['verified_users']          = User::active()->count();
-        $widget['email_unverified_users']  = User::emailUnverified()->count();
-        $widget['mobile_unverified_users'] = User::mobileUnverified()->count();
+    // Total Stores
+    $totalStores = Store::count();
+     $totalSubscribers = Subscriber::count();
 
-        $widget['total_advertisers']             = Advertiser::count();
-        $widget['verified_advertisers']          = Advertiser::active()->count();
-        $widget['email_unverified_advertisers']  = Advertiser::emailUnverified()->count();
-        $widget['mobile_unverified_advertisers'] = Advertiser::mobileUnverified()->count();
-
-        $widget['total_campaigns']    = Campaign::count();
-        $widget['pending_campaigns']  = Campaign::pending()->count();
-        $widget['approved_campaigns'] = Campaign::approved()->count();
-        $widget['rejected_campaigns'] = Campaign::rejected()->count();
-
-        // user Browsing, Country, Operating Log
-        $userLoginData = UserLogin::where('created_at', '>=', Carbon::now()->subDays(30))->get(['browser', 'os', 'country']);
-
-        $chart['user_browser_counter'] = $userLoginData->groupBy('browser')->map(function ($item, $key) {
-            return collect($item)->count();
-        });
-        $chart['user_os_counter'] = $userLoginData->groupBy('os')->map(function ($item, $key) {
-            return collect($item)->count();
-        });
-        $chart['user_country_counter'] = $userLoginData->groupBy('country')->map(function ($item, $key) {
-            return collect($item)->count();
-        })->sort()->reverse()->take(5);
-
-        $deposit['total_deposit_amount']   = Deposit::successful()->sum('amount');
-        $deposit['total_deposit_pending']  = Deposit::pending()->count();
-        $deposit['total_deposit_rejected'] = Deposit::rejected()->count();
-        $deposit['total_deposit_charge']   = Deposit::successful()->sum('charge');
-
-        $withdrawals['total_withdraw_amount']   = Withdrawal::approved()->sum('amount');
-        $withdrawals['total_withdraw_pending']  = Withdrawal::pending()->count();
-        $withdrawals['total_withdraw_rejected'] = Withdrawal::rejected()->count();
-        $withdrawals['total_withdraw_charge']   = Withdrawal::approved()->sum('charge');
-
-        return view('admin.dashboard', compact('pageTitle', 'widget', 'chart', 'deposit', 'withdrawals'));
-    }
+    return view('admin.dashboard', compact('pageTitle', 'totalStores','totalSubscribers'));
+}
 
     public function depositAndWithdrawReport(Request $request) {
 

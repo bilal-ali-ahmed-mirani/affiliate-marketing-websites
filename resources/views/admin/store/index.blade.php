@@ -11,7 +11,7 @@
                                 <tr>
                                     <th>@lang('Store')</th>
                                     <th>@lang('Home URL')</th>
-                                    <th>@lang('Campaigns')</th>
+                                    {{-- <th>@lang('Campaigns')</th> --}}
                                     <th>@lang('Featured')</th>
                                     <th>@lang('Status')</th>
                                     <th>@lang('Action')</th>
@@ -23,17 +23,17 @@
                                         <td>
                                             <div class="user">
                                                 <div class="thumb">
-                                                    <img class="plugin_bg" src="{{ getImage(getFilePath('store') . '/' . $store->thumbnail, getFileSize('store')) }}" alt="@lang('image')">
+                                                    <img src="{{ getImage(getFilePath('store') . '/' . $store->thumbnail, getFileSize('store')) }}" alt="@lang('image')" style="width: 40px; height: 40px; object-fit: cover; border-radius: 5px;">
                                                 </div>
-                                                <span class="name">{{ __($store->name) }}</span>
+                                                <span class="name">{{ $store->name }}</span>
                                             </div>
                                         </td>
                                         <td>
-                                            <a href="{{ $store->home_url }}" target="_blank">
-                                                <span class="text--small">{{ str_limit($store->home_url, 30) }}</span>
+                                            <a href="{{ $store->home_url }}" target="_blank" title="{{ $store->home_url }}">
+                                                <span class="text--small">{{ \Illuminate\Support\Str::limit($store->home_url, 30) }}</span>
                                             </a>
                                         </td>
-                                        <td>{{ $store->campaigns_count }}</td>
+                                      
                                         <td>
                                             @if($store->featured_store)
                                                 <span class="badge badge--success">@lang('Yes')</span>
@@ -42,14 +42,21 @@
                                             @endif
                                         </td>
                                         <td>
-                                            @php echo $store->statusBadge; @endphp
+                                            {!! $store->statusBadge !!}
                                         </td>
                                         <td>
                                             <div class="button--group">
                                                 <button type="button" class="btn btn-outline--primary btn-sm editButton" 
-                                                    data-store="{{ $store }}"
-                                                    data-thumbnail="{{ getImage(getFilePath('store') . '/' . $store->thumbnail, getFileSize('store')) }}"
-                                                    data-og_image="{{ $store->og_image ? getImage(getFilePath('store') . '/' . $store->og_image, getFileSize('store')) : '' }}">
+                                                    data-id="{{ $store->id }}"
+                                                    data-name="{{ $store->name }}"
+                                                    data-slug="{{ $store->slug }}"
+                                                    data-description="{{ $store->description }}"
+                                                    data-home_url="{{ $store->home_url }}"
+                                                    data-affiliate_url="{{ $store->affiliate_url }}"
+                                                    data-featured_store="{{ $store->featured_store }}"
+                                                    data-meta_keywords="{{ $store->meta_keywords }}"
+                                                    data-meta_description="{{ $store->meta_description }}"
+                                                    data-thumbnail="{{ getImage(getFilePath('store') . '/' . $store->thumbnail, getFileSize('store')) }}">
                                                     <i class="las la-pen"></i> @lang('Edit')
                                                 </button>
 
@@ -60,7 +67,7 @@
                                                     {{ $store->featured_store ? __('Unfeature') : __('Feature') }}
                                                 </button>
 
-                                                @if ($store->status == Status::DISABLE)
+                                                @if ($store->status == 0)
                                                     <button class="btn btn-sm btn-outline--success confirmationBtn"
                                                             data-question="@lang('Are you sure to enable this store?')"
                                                             data-action="{{ route('admin.store.status', $store->id) }}">
@@ -146,7 +153,7 @@
                             <div class="col-lg-6">
                                 <div class="form-group">
                                     <label>@lang('Thumbnail')</label>
-                                    <x-image-uploader class="w-100" type="store" image="" :required=false />
+                                    <x-image-uploader class="w-100" type="store" name="thumbnail" image="" :required=false />
                                 </div>
                             </div>
                             <div class="col-lg-6">
@@ -173,10 +180,6 @@
                                 <div class="form-group">
                                     <label>@lang('Meta Description')</label>
                                     <textarea class="form-control" name="meta_description" rows="3"></textarea>
-                                </div>
-                                <div class="form-group">
-                                    <label>@lang('OG Image')</label>
-                                    <x-image-uploader class="w-100" type="store" image="" name="og_image" :required=false />
                                 </div>
                             </div>
                         </div>
@@ -209,7 +212,7 @@
 }
 </style>
 @endpush
-
+@push('script')
 @push('script')
 <script>
     (function($) {
@@ -221,53 +224,99 @@
             modal.find('.modal-title').text(`@lang('Add New Store')`);
             modal.find('form').attr('action', `{{ route('admin.store.store', '') }}`);
             modal.find('[name="featured_store"]').bootstrapToggle('off');
+            
+            // Clear all fields
+            modal.find('input[name="name"]').val('');
+            modal.find('input[name="slug"]').val('');
+            modal.find('textarea[name="description"]').val('');
+            modal.find('input[name="home_url"]').val('');
+            modal.find('input[name="affiliate_url"]').val('');
+            modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
+            modal.find('textarea[name="meta_description"]').val('');
+            
             modal.modal('show');
         });
 
         $('.editButton').on('click', function() {
-            var store = $(this).data('store');
+            // Get all data attributes
+            var storeId = $(this).data('id');
+            var storeName = $(this).data('name');
+            var storeSlug = $(this).data('slug');
+            var storeDescription = $(this).data('description');
+            var storeHomeUrl = $(this).data('home_url');
+            var storeAffiliateUrl = $(this).data('affiliate_url');
+            var storeFeatured = $(this).data('featured_store');
+            var storeMetaKeywords = $(this).data('meta_keywords');
+            var storeMetaDescription = $(this).data('meta_description');
+            var storeThumbnail = $(this).data('thumbnail');
+
+            console.log('Raw Meta Keywords:', storeMetaKeywords); // Debug line
+
+            // Set modal title and form action
             modal.find('.modal-title').text(`@lang('Update Store')`);
-            modal.find('form').attr('action', `{{ route('admin.store.store', '') }}/${store.id}`);
+            modal.find('form').attr('action', `{{ route('admin.store.store', '') }}/${storeId}`);
             
-            // Basic info
-            modal.find('[name=name]').val(store.name);
-            modal.find('[name=slug]').val(store.slug);
-            modal.find('[name=description]').val(store.description);
-            modal.find('[name=home_url]').val(store.home_url);
-            modal.find('[name=affiliate_url]').val(store.affiliate_url);
+            // Fill form fields
+            modal.find('input[name="name"]').val(storeName);
+            modal.find('input[name="slug"]').val(storeSlug);
+            modal.find('textarea[name="description"]').val(storeDescription);
+            modal.find('input[name="home_url"]').val(storeHomeUrl);
+            modal.find('input[name="affiliate_url"]').val(storeAffiliateUrl);
             
-            // Featured status
-            if(store.featured_store == 1) {
+            // Set featured status
+            if(storeFeatured == 1) {
                 modal.find('[name="featured_store"]').bootstrapToggle('on');
             } else {
                 modal.find('[name="featured_store"]').bootstrapToggle('off');
             }
 
-            // Thumbnail
-            modal.find('.image-upload-preview').attr('style', `background-image: url(${$(this).data('thumbnail')})`);
-            
-            // SEO data
-            if(store.meta_keywords) {
-                var keywords = store.meta_keywords.split(',');
-                modal.find('[name="meta_keywords[]"]').val(keywords).trigger('change');
+            // Set thumbnail preview
+            if(storeThumbnail) {
+                modal.find('.image-upload-preview').css('background-image', `url(${storeThumbnail})`);
             }
-            modal.find('[name=meta_description]').val(store.meta_description);
             
-            // OG Image
-            var ogImage = $(this).data('og_image');
-            if(ogImage) {
-                modal.find('.og-image-upload-preview').attr('style', `background-image: url(${ogImage})`);
+            // Set meta keywords - COMPLETELY FIXED
+            if(storeMetaKeywords && storeMetaKeywords !== 'null' && storeMetaKeywords.trim() !== '') {
+                // First clear any existing values
+                modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
+                
+                // Handle backslashes and split properly
+                var cleanedKeywords = storeMetaKeywords.replace(/\\\\/g, '\\');
+                var keywords = cleanedKeywords.split(',')
+                    .map(function(keyword) {
+                        return keyword.trim();
+                    })
+                    .filter(function(keyword) {
+                        return keyword !== '' && keyword !== 'null' && keyword !== '\\';
+                    });
+                
+                console.log('Cleaned Keywords:', keywords); // Debug line
+                
+                if(keywords.length > 0) {
+                    // Create new options and trigger change
+                    var $select = modal.find('[name="meta_keywords[]"]');
+                    keywords.forEach(function(keyword) {
+                        var option = new Option(keyword, keyword, true, true);
+                        $select.append(option);
+                    });
+                    $select.trigger('change');
+                }
+            } else {
+                modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
             }
+            
+            // Set meta description
+            modal.find('textarea[name="meta_description"]').val(storeMetaDescription || '');
 
             modal.modal('show');
         });
 
         var defaultImage = `{{ getImage(getFilePath('store'), getFileSize('store')) }}`;
         modal.on('hidden.bs.modal', function() {
-            modal.find('.image-upload-preview').attr('style', `background-image: url(${defaultImage})`);
-            modal.find('.og-image-upload-preview').attr('style', `background-image: url(${defaultImage})`);
+            modal.find('.image-upload-preview').css('background-image', `url(${defaultImage})`);
             modal.find('form')[0].reset();
             modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
+            modal.find('[name="featured_store"]').bootstrapToggle('off');
         });
 
         // Initialize select2 for keywords
@@ -279,4 +328,5 @@
 
     })(jQuery);
 </script>
+@endpush
 @endpush

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 class CategoryController extends Controller {
     public function index(Request $request) {
         $pageTitle  = 'Categories';
-        $categories = Category::searchable(['name'])->withCount('campaigns')->orderBy('id', 'desc')->paginate(getPaginate());
+        $categories = Category::searchable(['name', 'description'])->orderBy('id', 'desc')->paginate(getPaginate());
         return view('admin.category.index', compact('pageTitle', 'categories'));
     }
 
@@ -19,6 +19,8 @@ class CategoryController extends Controller {
         $imageValidate = $id ? 'nullable' : 'required';
         $request->validate([
             'name'  => 'required|max:40|unique:categories,name,' . $id,
+            'slug'  => 'required|max:255|unique:categories,slug,' . $id,
+            'description' => 'nullable|string|max:1000',
             'image' => [$imageValidate, new FileTypeValidate(['jpg', 'jpeg', 'png'])],
         ]);
 
@@ -42,7 +44,8 @@ class CategoryController extends Controller {
         }
 
         $category->name = $request->name;
-        $category->slug = slug($request->name);
+        $category->slug = slug($request->slug);
+        $category->description = $request->description;
         $category->save();
 
         $notify[] = ['success', $notification];

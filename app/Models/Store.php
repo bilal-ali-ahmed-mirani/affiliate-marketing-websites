@@ -2,41 +2,63 @@
 
 namespace App\Models;
 
-use App\Traits\GlobalStatus;
-use App\Traits\Searchable;
 use Illuminate\Database\Eloquent\Model;
 
 class Store extends Model
 {
-    use GlobalStatus;
+    protected $guarded = ['id'];
 
-    protected $fillable = [
-        'name',
-        'slug', 
-        'description',
-        'home_url',
-        'affiliate_url',
-        'thumbnail',
-        'featured_store',
-        'meta_keywords',
-        'meta_description',
-        'og_image'
+    // Status constants
+    const ENABLE  = 1;
+    const DISABLE = 0;
+
+    // Cast attributes
+    protected $casts = [
+        'featured_store' => 'boolean',
+        'status' => 'boolean',
     ];
 
-    public function campaigns()
+
+
+    // Accessors
+    public function getStatusBadgeAttribute()
     {
-        return $this->hasMany(Campaign::class);
+        if ($this->status == self::ENABLE) {
+            return '<span class="badge badge--success">'.trans('Enabled').'</span>';
+        } else {
+            return '<span class="badge badge--danger">'.trans('Disabled').'</span>';
+        }
     }
 
-    // Featured store ke liye scope
-    public function scopeFeatured($query)
+    // Scope for search
+    public function scopeSearchable($query, $columns, $like = true)
     {
-        return $query->where('featured_store', 1);
+        $search = request()->search;
+        if ($search) {
+            foreach ($columns as $column) {
+                if ($like) {
+                    $query->orWhere($column, 'like', "%$search%");
+                } else {
+                    $query->orWhere($column, $search);
+                }
+            }
+        }
+        return $query;
     }
 
-    // Slug unique check
-    public function scopeSlug($query, $slug)
+    // Status change method
+    public static function changeStatus($id)
     {
-        return $query->where('slug', $slug);
+        $store = self::find($id);
+        if ($store) {
+            $store->status = $store->status == self::ENABLE ? self::DISABLE : self::ENABLE;
+            $store->save();
+            
+            $notify[] = ['success', 'Status changed successfully'];
+            return back()->withNotify($notify);
+        }
+        
+        $notify[] = ['error', 'Store not found'];
+        return back()->withNotify($notify);
     }
 }
