@@ -28,14 +28,19 @@ Route::namespace('Auth')->group(function () {
 Route::middleware('admin')->group(function () {
 
 
-     Route::controller('StoreController')->name('store.')->prefix('store')->group(function () {
+    Route::controller('StoreController')->name('store.')->prefix('store')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('store/{id?}', 'store')->name('store');
         Route::post('status/{id}', 'status')->name('status');
         Route::post('featured/{id}', 'featured')->name('featured');
-         });
+    });
+    Route::controller('CouponController')->prefix('coupon')->name('coupon.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('store/{id?}', 'store')->name('store');
+        Route::post('status/{id}', 'status')->name('status');
+    });
 
-         
+
     Route::controller('AdminController')->group(function () {
         Route::get('dashboard', 'dashboard')->name('dashboard');
         Route::get('chart/deposit-withdraw', 'depositAndWithdrawReport')->name('chart.deposit.withdraw');
@@ -91,7 +96,6 @@ Route::middleware('admin')->group(function () {
         Route::get('list', 'list')->name('list');
         Route::get('count-by-segment/{methodName}', 'countBySegment')->name('segment.count');
         Route::get('notification-log/{id}', 'notificationLog')->name('notification.log');
-
     });
 
     // Advertisers Manager

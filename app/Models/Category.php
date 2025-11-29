@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Constants\Status;
 use App\Traits\GlobalStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Category extends Model {
     use GlobalStatus;
@@ -13,7 +14,12 @@ class Category extends Model {
         return $query->where('status', Status::ENABLE);
     }
 
-    public function campaigns() {
+       public function campaigns() {
         return $this->hasMany(Campaign::class, 'category_id');
+    }
+
+    public function coupons(): BelongsToMany
+    {
+        return $this->belongsToMany(Coupon::class, 'category_coupon');
     }
 }

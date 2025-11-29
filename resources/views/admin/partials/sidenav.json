@@ -1,7 +1,6 @@
 {
     "dashboard": {
-        "keyword": [
-        ],
+        "keyword": [],
         "title": "Dashboard",
         "icon": "las la-home",
         "route_name": "admin.dashboard",
@@ -28,7 +27,7 @@
         "route_name": "admin.store.index",
         "menu_active": "admin.store.*"
     },
-     "category": {
+    "category": {
         "keyword": [
             "Category",
             "Categories",
@@ -55,6 +54,31 @@
         "route_name": "admin.category.index",
         "menu_active": "admin.category.index"
     },
+      "coupons": {
+        "keyword": [
+            "Coupons",
+            "Coupon Management",
+            "Coupon Control",
+            "Coupon List",
+            "Coupon Panel",
+            "Manage Coupons",
+            "Admin Coupons",
+            "Coupon Manager",
+            "Coupon Hub",
+            "Coupon Settings",
+            "Coupon Directory",
+            "Coupon Catalog",
+            "Coupon Administration",
+            "Discount Codes",
+            "Promo Codes",
+            "Voucher Codes",
+            "Deal Codes"
+        ],
+        "title": "Coupons",
+        "icon": "las la-ticket-alt",
+        "route_name": "admin.coupon.index",
+        "menu_active": "admin.coupon.*"
+    },
     "subscriber": {
         "keyword": [
             "subscriber",
@@ -68,6 +92,7 @@
         "route_name": "admin.subscriber.index",
         "menu_active": "admin.subscriber.*"
     },
+    
     "system_setting": {
         "keyword": [
             "System Setting",

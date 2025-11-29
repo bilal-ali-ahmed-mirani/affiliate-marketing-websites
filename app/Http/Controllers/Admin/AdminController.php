@@ -20,18 +20,29 @@ use App\Rules\FileTypeValidate;
 use App\Models\AdminNotification;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
+use App\Models\Category;
+use App\Models\Coupon;
 
 class AdminController extends Controller {
   public function dashboard() {
     $pageTitle = 'Dashboard';
 
-    // Total Stores
+    // Total Counts
     $totalStores = Store::count();
-     $totalSubscribers = Subscriber::count();
+    $totalSubscribers = Subscriber::count();
+    $totalCategories = Category::count();
+    $totalCoupons = Coupon::count();
 
-    return view('admin.dashboard', compact('pageTitle', 'totalStores','totalSubscribers'));
+    return view('admin.dashboard', compact(
+        'pageTitle', 
+        'totalStores',
+        'totalSubscribers',
+        'totalCategories', 
+        'totalCoupons'
+    ));
 }
 
+    // ... rest of your existing methods remain the same
     public function depositAndWithdrawReport(Request $request) {
 
         $diffInDays = Carbon::parse($request->start_date)->diffInDays(Carbon::parse($request->end_date));

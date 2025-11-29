@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Store extends Model
 {
@@ -18,7 +19,17 @@ class Store extends Model
         'status' => 'boolean',
     ];
 
+    // Relationships
+    public function coupons(): HasMany
+    {
+        return $this->hasMany(Coupon::class);
+    }
 
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::ENABLE);
+    }
 
     // Accessors
     public function getStatusBadgeAttribute()
