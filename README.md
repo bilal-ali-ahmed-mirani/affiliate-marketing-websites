@@ -64,3 +64,20 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+
+
+
+
+
+
+
+
+Store & coupon controller = app\Http\Controllers\SiteController.php
+Get all stores url = http://localhost/affiliate/stores
+Get single Store = http://localhost/affiliate/store/incidunt-ipsum-quia
+
+Get all Coupons = http://localhost/affiliate/coupons
+Get Single Coupon = http://localhost/affiliate/store/incidunt-ipsum-quia/gfdgfd-dgfd-dg-445 
+        Route     store/{storeSlug}/{couponSlug}

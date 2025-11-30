@@ -25,7 +25,19 @@ Route::controller('TicketController')->prefix('ticket')->name('ticket.')->group(
     Route::get('download/{attachment_id}', 'ticketDownload')->name('download');
 });
 
+// Stores Routes
 Route::controller('SiteController')->group(function () {
+    Route::get('stores', 'stores')->name('stores');
+    Route::get('store/{slug}', 'storeDetails')->name('store.details');
+
+    Route::get('coupons', 'coupons')->name('coupons');
+     Route::get('store/{storeSlug}/{couponSlug}', 'couponDetails')->name('coupon.details');
+    Route::get('coupons/filter', 'couponsFilter')->name('coupons.filter');
+    Route::get('coupons/category/{slug}', 'couponsByCategory')->name('coupons.category');
+    Route::get('coupons/store/{slug}', 'couponsByStore')->name('coupons.store');
+
+
+
 
     Route::get('campaigns/{category_id?}', 'campaigns')->name('campaigns');
     Route::get('campaign/filter', 'campaignsFilter')->name('campaigns.filter');

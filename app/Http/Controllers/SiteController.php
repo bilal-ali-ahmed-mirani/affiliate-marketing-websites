@@ -2,33 +2,209 @@
 
 namespace App\Http\Controllers;
 
-use App\Constants\Status;
-use App\Models\AdminNotification;
+use Carbon\Carbon;
+use App\Models\Page;
+use App\Models\Store;
+use App\Models\Coupon;
 use App\Models\Campaign;
-use App\Models\CampaignTrafficType;
 use App\Models\Category;
 use App\Models\Frontend;
 use App\Models\Language;
-use App\Models\Page;
+use App\Constants\Status;
 use App\Models\Subscriber;
-use App\Models\SupportMessage;
-use App\Models\SupportTicket;
 use App\Models\TrafficType;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Models\SupportTicket;
+use App\Models\SupportMessage;
+use App\Models\AdminNotification;
+use App\Models\CampaignTrafficType;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Validator;
 
-class SiteController extends Controller {
-    public function index() {
+class SiteController extends Controller
+{
+    public function index()
+    {
         $pageTitle   = 'Home';
         $sections    = Page::where('tempname', activeTemplate())->where('slug', '/')->first();
         $seoContents = $sections->seo_content;
         $seoImage    = $seoContents?->image ? getImage(getFilePath('seo') . '/' . $seoContents?->image, getFileSize('seo')) : null;
-        return view('Template::home', compact('pageTitle', 'sections', 'seoContents', 'seoImage'));
+
+        // Featured stores for homepage
+        $featuredStores = Store::active()
+            ->where('featured_store', true)
+            ->withCount(['coupons' => function ($query) {
+                $query->active();
+            }])
+            ->orderByDesc('id')
+            ->take(8)
+            ->get();
+        // return $featuredStores;
+        return view('Template::home', compact('pageTitle', 'sections', 'seoContents', 'seoImage', 'featuredStores'));
     }
 
-    public function pages($slug) {
+    // Add these new methods for stores
+    public function stores()
+    {
+        $pageTitle   = 'All Stores';
+        $stores      = Store::active()
+            ->withCount(['coupons' => function ($query) {
+                $query->active();
+            }])
+            ->orderBy('name')
+            ->paginate(16);
+
+        return [
+            'pageTitle' => $pageTitle,
+            'stores' => $stores->items(),
+            'pagination' => [
+                'current_page' => $stores->currentPage(),
+                'last_page' => $stores->lastPage(),
+                'per_page' => $stores->perPage(),
+                'total' => $stores->total(),
+            ]
+        ];
+    }
+
+    public function storeDetails($slug)
+    {
+        $store = Store::active()->where('slug', $slug)->firstOrFail();
+
+        $coupons = $store->coupons()
+            ->active()
+            ->with(['categories', 'store'])
+            ->latest()
+            ->paginate(12);
+
+        $pageTitle = $store->name;
+
+        return [
+            'store' => $store,
+            'coupons' => $coupons->items(),
+            'pageTitle' => $pageTitle,
+            'pagination' => [
+                'current_page' => $coupons->currentPage(),
+                'last_page' => $coupons->lastPage(),
+                'per_page' => $coupons->perPage(),
+                'total' => $coupons->total(),
+            ]
+        ];
+    }
+
+
+    public function coupons()
+    {
+        $pageTitle = 'All Coupons';
+        $coupons = Coupon::active()
+            ->with(['store', 'categories'])
+            ->whereHas('store', function ($query) {
+                $query->active();
+            })
+            ->latest()
+            ->paginate(12);
+
+       
+
+        return $coupons;
+    }
+
+    public function couponDetails($storeSlug, $couponSlug)
+    {
+        // Pehle store check karein
+        $store = Store::active()->where('slug', $storeSlug)->firstOrFail();
+
+        // Phir coupon check karein jo uss store ka ho
+        $coupon = Coupon::active()
+            ->where('slug', $couponSlug)
+            ->where('store_id', $store->id) // Ensure coupon belongs to this store
+            ->with(['store', 'categories'])
+            ->firstOrFail();
+
+        return $coupon;
+    }
+
+    public function couponsFilter(Request $request)
+    {
+        $coupons = Coupon::active()
+            ->with(['store', 'categories'])
+            ->whereHas('store', function ($query) {
+                $query->active();
+            });
+
+        if ($request->store && !in_array('on', $request->store)) {
+            $coupons = $coupons->whereIn('store_id', $request->store);
+        }
+
+        if ($request->category && !in_array('on', $request->category)) {
+            $coupons = $coupons->whereHas('categories', function ($query) use ($request) {
+                $query->whereIn('categories.id', $request->category);
+            });
+        }
+
+        if ($request->coupon_type && !in_array('on', $request->coupon_type)) {
+            $coupons = $coupons->whereIn('coupon_type', $request->coupon_type);
+        }
+
+        if ($request->sort) {
+            switch ($request->sort) {
+                case 'newest':
+                    $coupons = $coupons->orderBy('created_at', 'desc');
+                    break;
+                case 'oldest':
+                    $coupons = $coupons->orderBy('created_at', 'asc');
+                    break;
+                case 'expiring':
+                    $coupons = $coupons->orderBy('expires', 'asc');
+                    break;
+            }
+        } else {
+            $coupons = $coupons->latest();
+        }
+
+        $coupons = $coupons->paginate(12);
+
+        return view("Template::partials.coupons", compact('coupons'));
+    }
+
+    public function couponsByCategory($slug)
+    {
+        $category = Category::active()->where('slug', $slug)->firstOrFail();
+
+        $pageTitle = "Coupons - " . $category->name;
+        $coupons = Coupon::active()
+            ->with(['store', 'categories'])
+            ->whereHas('store', function ($query) {
+                $query->active();
+            })
+            ->whereHas('categories', function ($query) use ($category) {
+                $query->where('categories.id', $category->id);
+            })
+            ->latest()
+            ->paginate(12);
+
+        return view('Template::coupons_category', compact('pageTitle', 'coupons', 'category'));
+    }
+
+    public function couponsByStore($slug)
+    {
+        $store = Store::active()->where('slug', $slug)->firstOrFail();
+
+        $pageTitle = "Coupons - " . $store->name;
+        $coupons = $store->coupons()
+            ->active()
+            ->with('categories')
+            ->latest()
+            ->paginate(12);
+
+        return view('Template::coupons_store', compact('pageTitle', 'coupons', 'store'));
+    }
+
+
+
+
+    // Existing methods remain same...
+    public function pages($slug)
+    {
         $page        = Page::where('tempname', activeTemplate())->where('slug', $slug)->firstOrFail();
         $pageTitle   = $page->name;
         $sections    = $page->secs;
@@ -37,7 +213,8 @@ class SiteController extends Controller {
         return view('Template::pages', compact('pageTitle', 'sections', 'seoContents', 'seoImage'));
     }
 
-    public function contact() {
+    public function contact()
+    {
         $pageTitle   = "Contact Us";
         $user        = auth()->user();
         $sections    = Page::where('tempname', activeTemplate())->where('slug', 'contact')->first();
@@ -46,7 +223,8 @@ class SiteController extends Controller {
         return view('Template::contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
     }
 
-    public function contactSubmit(Request $request) {
+    public function contactSubmit(Request $request)
+    {
         $request->validate([
             'name'    => 'required',
             'email'   => 'required|email',
@@ -90,7 +268,8 @@ class SiteController extends Controller {
         return to_route('ticket.view', [$ticket->ticket])->withNotify($notify);
     }
 
-    public function policyPages($slug) {
+    public function policyPages($slug)
+    {
         $policy      = Frontend::where('slug', $slug)->where('data_keys', 'policy_pages.element')->firstOrFail();
         $pageTitle   = $policy->data_values->title;
         $seoContents = $policy->seo_content;
@@ -98,7 +277,8 @@ class SiteController extends Controller {
         return view('Template::policy', compact('policy', 'pageTitle', 'seoContents', 'seoImage'));
     }
 
-    public function changeLanguage($lang = null) {
+    public function changeLanguage($lang = null)
+    {
         $language = Language::where('code', $lang)->first();
         if (!$language) {
             $lang = 'en';
@@ -108,7 +288,8 @@ class SiteController extends Controller {
         return back();
     }
 
-    public function blogs() {
+    public function blogs()
+    {
         $pageTitle   = 'Blog';
         $blogs       = Frontend::where('data_keys', 'blog.element')->orderByDesc('id')->paginate(getPaginate());
         $sections    = Page::where('tempname', activeTemplate())->where('slug', 'blog')->first();
@@ -117,7 +298,8 @@ class SiteController extends Controller {
         return view('Template::blogs', compact('pageTitle', 'blogs', 'sections', 'seoContents', 'seoImage'));
     }
 
-    public function blogDetails($slug) {
+    public function blogDetails($slug)
+    {
         $blog        = Frontend::where('slug', $slug)->where('data_keys', 'blog.element')->firstOrFail();
         $recentBlogs = Frontend::where('data_keys', 'blog.element')->where('id', '!=', $blog->id)->orderBy('id', 'desc')->take(5)->get();
         $pageTitle   = 'Blog Details';
@@ -126,11 +308,13 @@ class SiteController extends Controller {
         return view('Template::blog_details', compact('blog', 'pageTitle', 'seoContents', 'seoImage', 'recentBlogs'));
     }
 
-    public function cookieAccept() {
+    public function cookieAccept()
+    {
         Cookie::queue('gdpr_cookie', gs('site_name'), 43200);
     }
 
-    public function cookiePolicy() {
+    public function cookiePolicy()
+    {
         $cookieContent = Frontend::where('data_keys', 'cookie.data')->first();
         abort_if($cookieContent->data_values->status != Status::ENABLE, 404);
         $pageTitle = 'Cookie Policy';
@@ -138,7 +322,8 @@ class SiteController extends Controller {
         return view('Template::cookie', compact('pageTitle', 'cookie'));
     }
 
-    public function placeholderImage($size = null) {
+    public function placeholderImage($size = null)
+    {
         $imgWidth  = explode('x', $size)[0];
         $imgHeight = explode('x', $size)[1];
         $text      = $imgWidth . '×' . $imgHeight;
@@ -166,7 +351,8 @@ class SiteController extends Controller {
         imagedestroy($image);
     }
 
-    public function maintenance() {
+    public function maintenance()
+    {
         $pageTitle = 'Maintenance Mode';
         if (gs('maintenance_mode') == Status::DISABLE) {
             return to_route('home');
@@ -175,7 +361,8 @@ class SiteController extends Controller {
         return view('Template::maintenance', compact('pageTitle', 'maintenance'));
     }
 
-    public function subscribe(Request $request) {
+    public function subscribe(Request $request)
+    {
         $validator = Validator::make($request->all(), [
             'email' => 'required|email|unique:subscribers,email',
         ]);
@@ -191,7 +378,8 @@ class SiteController extends Controller {
         return responseSuccess('subscribed', ['Thanks for subscribing!']);
     }
 
-    public function campaigns($categoryId = 0) {
+    public function campaigns($categoryId = 0)
+    {
         $pageTitle = 'All Campaigns';
         $campaigns = Campaign::running()->searchable(['title', 'description'])->whereHas('category', function ($query) {
             $query->active();
@@ -209,7 +397,8 @@ class SiteController extends Controller {
         return view('Template::campaign.index', compact('pageTitle', 'campaigns', 'categories', 'traffics', 'categoryId'));
     }
 
-    public function campaignsFilter(Request $request) {
+    public function campaignsFilter(Request $request)
+    {
         $campaigns = Campaign::running()->searchable(['title', 'description'])->whereHas('category', function ($query) {
             $query->active();
         });
@@ -224,41 +413,41 @@ class SiteController extends Controller {
 
         if ($request->date) {
             switch ($request->date) {
-            case 'Today':
-                $campaigns = $campaigns->whereDate('starts_at', today());
-                break;
+                case 'Today':
+                    $campaigns = $campaigns->whereDate('starts_at', today());
+                    break;
 
-            case 'Yesterday':
-                $campaigns = $campaigns->whereDate('starts_at', Carbon::yesterday());
-                break;
+                case 'Yesterday':
+                    $campaigns = $campaigns->whereDate('starts_at', Carbon::yesterday());
+                    break;
 
-            case 'Last 7 Days':
-                $campaigns = $campaigns->whereBetween('starts_at', [now()->subDays(7), now()]);
-                break;
+                case 'Last 7 Days':
+                    $campaigns = $campaigns->whereBetween('starts_at', [now()->subDays(7), now()]);
+                    break;
 
-            case 'Last 30 Days':
-                $campaigns = $campaigns->whereBetween('starts_at', [now()->subDays(30), now()]);
-                break;
+                case 'Last 30 Days':
+                    $campaigns = $campaigns->whereBetween('starts_at', [now()->subDays(30), now()]);
+                    break;
             }
         }
 
         if ($request->sort) {
             switch ($request->sort) {
-            case 'Most Recent':
-                $campaigns = $campaigns->orderBy('created_at', 'desc');
-                break;
+                case 'Most Recent':
+                    $campaigns = $campaigns->orderBy('created_at', 'desc');
+                    break;
 
-            case 'Highest Budget':
-                $campaigns = $campaigns->orderBy('budget', 'desc');
-                break;
+                case 'Highest Budget':
+                    $campaigns = $campaigns->orderBy('budget', 'desc');
+                    break;
 
-            case 'Lowest Budget':
-                $campaigns = $campaigns->orderBy('budget', 'asc');
-                break;
+                case 'Lowest Budget':
+                    $campaigns = $campaigns->orderBy('budget', 'asc');
+                    break;
 
-            case 'Most Conversions':
-                $campaigns = $campaigns->orderBy('conversion_limit', 'desc');
-                break;
+                case 'Most Conversions':
+                    $campaigns = $campaigns->orderBy('conversion_limit', 'desc');
+                    break;
             }
         }
 
@@ -271,7 +460,8 @@ class SiteController extends Controller {
         return view("Template::partials.campaigns", compact('campaigns'));
     }
 
-    public function campaignDetails($slug, ) {
+    public function campaignDetails($slug,)
+    {
         $campaign = Campaign::running()->where('slug', $slug)->withWhereHas('category', function ($query) {
             $query->active();
         })->with(['advertiser'])->firstOrFail();

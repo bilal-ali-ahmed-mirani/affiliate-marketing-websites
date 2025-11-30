@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Store;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class CouponController extends Controller
 {
@@ -15,7 +16,7 @@ class CouponController extends Controller
         $pageTitle = 'Coupons';
         $emptyMessage = 'No coupons found';
         
-        $coupons = Coupon::searchable(['name', 'description', 'discount_value'])
+        $coupons = Coupon::searchable(['name', 'description', 'discount_value', 'coupon_code'])
             ->with(['store', 'categories'])
             ->orderBy('id', 'desc')
             ->paginate(getPaginate());
@@ -64,6 +65,7 @@ class CouponController extends Controller
         $coupon->discount_value = $request->discount_value;
         $coupon->meta_keywords = $request->meta_keywords ? implode(',', $request->meta_keywords) : null;
         $coupon->meta_description = $request->meta_description;
+        
         $coupon->save();
 
         // Sync categories (many-to-many)

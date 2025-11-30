@@ -7,6 +7,7 @@ use App\Traits\GlobalStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 
 class Coupon extends Model
 {
@@ -14,6 +15,7 @@ class Coupon extends Model
 
     protected $fillable = [
         'name',
+        'slug',
         'description',
         'store_id',
         'coupon_type',
@@ -32,6 +34,37 @@ class Coupon extends Model
         'expires' => 'date',
         'status' => 'boolean'
     ];
+
+    // Boot method for auto slug generation
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($coupon) {
+            $coupon->slug = $coupon->generateUniqueSlug();
+        });
+
+        static::updating(function ($coupon) {
+            if ($coupon->isDirty('name')) {
+                $coupon->slug = $coupon->generateUniqueSlug();
+            }
+        });
+    }
+
+    // Generate unique slug
+    public function generateUniqueSlug()
+    {
+        $slug = Str::slug($this->name);
+        $originalSlug = $slug;
+        $count = 1;
+
+        while (static::where('slug', $slug)->where('id', '!=', $this->id ?? 0)->exists()) {
+            $slug = $originalSlug . '-' . $count;
+            $count++;
+        }
+
+        return $slug;
+    }
 
     // Relationships
     public function store(): BelongsTo
