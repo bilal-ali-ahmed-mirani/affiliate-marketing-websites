@@ -13,6 +13,7 @@
                                     <th>@lang('Store')</th>
                                     <th>@lang('Categories')</th>
                                     <th>@lang('Type')</th>
+                                    <th>@lang('Code')</th>
                                     <th>@lang('Discount')</th>
                                     <th>@lang('Expires')</th>
                                     <th>@lang('Status')</th>
@@ -39,6 +40,13 @@
                                         </td>
                                         <td>
                                             <span class="badge badge--info">{{ $coupon->coupon_type_text }}</span>
+                                        </td>
+                                        <td>
+                                            @if($coupon->coupon_type == 'codes' && $coupon->coupon_code)
+                                                <span class="badge badge--success">{{ $coupon->coupon_code }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
                                         </td>
                                         <td>
                                             <span class="fw-bold text--success">{{ $coupon->discount_value }}</span>
@@ -151,7 +159,7 @@
                             <div class="col-lg-6">
                                 <div class="form-group">
                                     <label>@lang('Coupon Type')</label>
-                                    <select class="form-control" name="coupon_type" required>
+                                    <select class="form-control" name="coupon_type" id="couponType" required>
                                         <option value="">@lang('Select Type')</option>
                                         <option value="sales">@lang('Sales')</option>
                                         <option value="codes">@lang('Codes')</option>
@@ -159,6 +167,13 @@
                                     </select>
                                 </div>
                             </div>
+                        </div>
+
+                        {{-- Coupon Code Field (Conditional) --}}
+                        <div class="form-group" id="couponCodeField" style="display: none;">
+                            <label>@lang('Coupon Code')</label>
+                            <input type="text" class="form-control" name="coupon_code" placeholder="e.g., SAVE20, SUMMER15">
+                            <small class="text--warning">@lang('Required when coupon type is "Codes"')</small>
                         </div>
 
                         <div class="row">
@@ -257,13 +272,32 @@
 
         let modal = $('#couponModal');
         
+        // Coupon type change handler function
+        function toggleCouponCodeField() {
+            const couponType = $('#couponType').val();
+            const couponCodeField = $('#couponCodeField');
+            const couponCodeInput = $('input[name="coupon_code"]');
+            
+            console.log('Coupon Type Changed:', couponType); // Debugging
+            
+            if (couponType === 'codes') {
+                couponCodeField.show(300);
+                couponCodeInput.prop('required', true);
+                console.log('Coupon Code Field Shown'); // Debugging
+            } else {
+                couponCodeField.hide(300);
+                couponCodeInput.prop('required', false);
+                console.log('Coupon Code Field Hidden'); // Debugging
+            }
+        }
+        
         // Initialize Select2 when page loads
         $(document).ready(function() {
             $('select[name="category_ids[]"]').select2({
                 placeholder: "Select categories...",
                 allowClear: true,
                 width: '100%',
-                dropdownParent: modal // Important for modal
+                dropdownParent: modal
             });
 
             $('select[name="meta_keywords[]"]').select2({
@@ -271,7 +305,12 @@
                 tokenSeparators: [','],
                 placeholder: "Add keywords...",
                 width: '100%',
-                dropdownParent: modal // Important for modal
+                dropdownParent: modal
+            });
+
+            // Coupon type change handler
+            $('#couponType').on('change', function() {
+                toggleCouponCodeField();
             });
         });
         
@@ -283,6 +322,10 @@
             modal.find('form')[0].reset();
             modal.find('[name="category_ids[]"]').val(null).trigger('change');
             modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
+            
+            // Hide coupon code field initially
+            $('#couponCodeField').hide();
+            $('input[name="coupon_code"]').prop('required', false);
             
             modal.modal('show');
         });
@@ -299,6 +342,7 @@
             modal.find('[name="description"]').val(coupon.description);
             modal.find('[name="store_id"]').val(coupon.store_id);
             modal.find('[name="coupon_type"]').val(coupon.coupon_type);
+            modal.find('[name="coupon_code"]').val(coupon.coupon_code || '');
             modal.find('[name="coupon_url"]').val(coupon.coupon_url);
             modal.find('[name="discount_value"]').val(coupon.discount_value);
             modal.find('[name="start_date"]').val(coupon.start_date ? coupon.start_date.substring(0, 10) : '');
@@ -312,7 +356,7 @@
                     modal.find('[name="category_ids[]"]').val(categoryIds).trigger('change');
                 }
                 
-                // Set meta keywords - FIXED
+                // Set meta keywords
                 if(coupon.meta_keywords && coupon.meta_keywords !== 'null') {
                     var keywords = coupon.meta_keywords.split(',').map(function(keyword) {
                         return keyword.trim();
@@ -321,20 +365,23 @@
                     });
                     
                     if (keywords.length > 0) {
-                        // Clear first then set new values
                         modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
                         
-                        // Add each keyword as a new option
                         keywords.forEach(function(keyword) {
                             var newOption = new Option(keyword, keyword, true, true);
                             modal.find('[name="meta_keywords[]"]').append(newOption);
                         });
                         
-                        // Trigger change to refresh Select2
                         modal.find('[name="meta_keywords[]"]').trigger('change');
                     }
                 }
-            }, 300); // Increased delay to ensure Select2 is ready
+
+                // Toggle coupon code field based on type - FIXED
+                setTimeout(function() {
+                    toggleCouponCodeField();
+                }, 100);
+                
+            }, 300);
 
             modal.modal('show');
         });
@@ -343,6 +390,13 @@
             modal.find('form')[0].reset();
             modal.find('[name="category_ids[]"]').val(null).trigger('change');
             modal.find('[name="meta_keywords[]"]').val(null).trigger('change');
+            $('#couponCodeField').hide();
+            $('input[name="coupon_code"]').prop('required', false);
+        });
+
+        // Also trigger on modal show for existing values
+        modal.on('shown.bs.modal', function() {
+            toggleCouponCodeField();
         });
 
     })(jQuery);

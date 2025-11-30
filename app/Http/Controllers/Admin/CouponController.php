@@ -36,6 +36,7 @@ class CouponController extends Controller
             'category_ids' => 'required|array',
             'category_ids.*' => 'exists:categories,id',
             'coupon_type' => 'required|in:sales,codes,printable',
+            'coupon_code' => 'required_if:coupon_type,codes|nullable|max:100',
             'coupon_url' => 'required|url|max:255',
             'start_date' => 'nullable|date',
             'expires' => 'nullable|date|after_or_equal:start_date',
@@ -56,6 +57,7 @@ class CouponController extends Controller
         $coupon->description = $request->description;
         $coupon->store_id = $request->store_id;
         $coupon->coupon_type = $request->coupon_type;
+        $coupon->coupon_code = $request->coupon_code;
         $coupon->coupon_url = $request->coupon_url;
         $coupon->start_date = $request->start_date;
         $coupon->expires = $request->expires;

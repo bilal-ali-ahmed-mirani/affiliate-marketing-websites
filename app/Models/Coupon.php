@@ -17,6 +17,7 @@ class Coupon extends Model
         'description',
         'store_id',
         'coupon_type',
+        'coupon_code',
         'coupon_url',
         'start_date',
         'expires',
