@@ -11,5 +11,5 @@
 @if ($campaigns->hasPages())
     <nav aria-label="Page navigation example" class="mt-5">
         {{ paginateLinks($campaigns) }}
-    </nav>
+    </nav> 
 @endif

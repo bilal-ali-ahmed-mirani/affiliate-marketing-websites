@@ -11,7 +11,8 @@
                         <div class="campaign-details__content">
                             <div class="content-item flex-between gap-3">
                                 <h3 class="campaign-details__title mb-0">
-                                    {{ __($campaign->title) }}
+                                    {{-- {{ __($campaign->title) }} --}}
+                                    Stores
                                 </h3>
 
                                 <div class="flex-shrink-0 campaign-details__price">

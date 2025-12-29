@@ -19,6 +19,7 @@ use App\Models\SupportMessage;
 use App\Models\AdminNotification;
 use App\Models\CampaignTrafficType;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class SiteController extends Controller
@@ -53,17 +54,37 @@ class SiteController extends Controller
             }])
             ->orderBy('name')
             ->paginate(16);
+        // dd($stores);
+        // $categories 
 
-        return [
-            'pageTitle' => $pageTitle,
-            'stores' => $stores->items(),
-            'pagination' => [
-                'current_page' => $stores->currentPage(),
-                'last_page' => $stores->lastPage(),
-                'per_page' => $stores->perPage(),
-                'total' => $stores->total(),
-            ]
-        ];
+        // return [
+        //     'pageTitle' => $pageTitle,
+        //     'stores' => $stores->items(),
+        //     'pagination' => [
+        //         'current_page' => $stores->currentPage(),
+        //         'last_page' => $stores->lastPage(),
+        //         'per_page' => $stores->perPage(),
+        //         'total' => $stores->total(),
+        //     ]
+        // ];
+
+
+        //     $pageTitle = 'Stores';
+        // $campaigns = Campaign::running()->searchable(['title', 'description'])->whereHas('category', function ($query) {
+        //     $query->active();
+        // });
+
+        // if ($categoryId) {
+        //     $campaigns = $campaigns->where('category_id', $categoryId);
+        // }
+
+        // $campaigns  = $campaigns->latest()->paginate(12);
+        // $categories = Category::active()->withCount(['campaigns' => function ($query) {
+        //     $query->running();
+        // }])->get();
+        // $traffics = TrafficType::active()->get();
+        return view('Template::stores.index', compact('pageTitle', 'stores'));
+        // return view('Template::campaign.index', compact('pageTitle', 'stores', 'categories', 'traffics', 'categoryId'));
     }
 
     public function storeDetails($slug)
@@ -77,18 +98,88 @@ class SiteController extends Controller
             ->paginate(12);
 
         $pageTitle = $store->name;
+        $titleImage =  asset('assets/images/stores') . '/' . $store->thumbnail;
 
-        return [
-            'store' => $store,
-            'coupons' => $coupons->items(),
-            'pageTitle' => $pageTitle,
-            'pagination' => [
-                'current_page' => $coupons->currentPage(),
-                'last_page' => $coupons->lastPage(),
-                'per_page' => $coupons->perPage(),
-                'total' => $coupons->total(),
-            ]
+        // dd($coupons);               
+        // dd($coupons);                                                                  
+        $couponCount = [
+            'printable' => $store->coupons()->active()->where('coupon_type', 'printable')->count(),
+            'sales' => $store->coupons()->active()->where('coupon_type', 'sales')->count(),
+            'codes' => $store->coupons()->active()->where('coupon_type', 'codes')->count(),
         ];
+
+
+        return view('Template::stores.details', compact('couponCount', 'pageTitle', 'store', 'coupons', 'titleImage'));
+
+        // return [
+        //     'store' => $store,
+        //     'coupons' => $coupons->items(),
+        //     'pageTitle' => $pageTitle,
+        //     'pagination' => [
+        //         'current_page' => $coupons->currentPage(),
+        //         'last_page' => $coupons->lastPage(),
+        //         'per_page' => $coupons->perPage(),
+        //         'total' => $coupons->total(),
+        //     ]
+        // ];
+
+        // $campaign = Campaign::running()->where('slug', $slug)->withWhereHas('category', function ($query) {
+        //     $query->active();
+        // })->with(['advertiser'])->firstOrFail();
+        // $pageTitle = 'Campaign Detail';
+    }
+
+    public function storeDetailsFilter($slug, $type)
+    {
+
+
+        $store = Store::active()->where('slug', $slug)->firstOrFail();
+
+        // dd($store->coupons());
+        if ($type == 'all') {
+            $coupons = $store->coupons()
+                ->active()
+                ->with(['categories', 'store'])
+                ->latest()
+                ->paginate(12);
+        } else {
+            $coupons = $store->coupons()
+                ->active()
+                ->where('coupon_type', $type)
+                ->with(['categories', 'store'])
+                ->latest()
+                ->paginate(12);
+        }
+
+
+        $pageTitle = $store->name;
+        $titleImage = asset('assets/images/stores') . '/' . $store->thumbnail;
+
+        // dd($coupons);                                                                  
+        $couponCount = [
+            'printable' => $store->coupons()->active()->where('coupon_type', 'printable')->count(),
+            'sales' => $store->coupons()->active()->where('coupon_type', 'sales')->count(),
+            'codes' => $store->coupons()->active()->where('coupon_type', 'codes')->count(),
+        ];
+
+        return view('Template::stores.details', compact('couponCount', 'pageTitle', 'store', 'coupons', 'titleImage'));
+
+        // return [
+        //     'store' => $store,
+        //     'coupons' => $coupons->items(),
+        //     'pageTitle' => $pageTitle,
+        //     'pagination' => [
+        //         'current_page' => $coupons->currentPage(),
+        //         'last_page' => $coupons->lastPage(),
+        //         'per_page' => $coupons->perPage(),
+        //         'total' => $coupons->total(),
+        //     ]
+        // ];
+
+        // $campaign = Campaign::running()->where('slug', $slug)->withWhereHas('category', function ($query) {
+        //     $aquery->active();
+        // })->with(['advertiser'])->firstOrFail();
+        // $pageTitle = 'Campaign Detail';
     }
 
 
@@ -103,24 +194,85 @@ class SiteController extends Controller
             ->latest()
             ->paginate(12);
 
-       
 
         return $coupons;
     }
+public function add()
+{
+    $coupons = DB::table('coupons')
+        ->get();
+
+    foreach ($coupons as $coupon) {
+        $randomCode = strtoupper(
+            'SAVE' . rand(100, 999) . chr(rand(65, 90))
+        );
+
+        DB::table('coupons')
+            ->where('id', $coupon->id)
+            ->update([
+                'coupon_code' => $randomCode,
+              
+            ]);
+    }
+
+    echo "<h2>Coupon codes generated successfully!</h2>";
+}
+// {
+//     $data = [];
+
+//     $couponTypes = ['sales', 'codes', 'printable'];
+
+//     for ($i = 1; $i <= 1000; $i++) {
+//         $data[] = [
+//             'name' => 'Coupon ' . $i,
+//             'slug' => 'coupon-' . $i . '-' . rand(1000, 9999),
+//             'description' => 'Flat discount coupon ' . $i,
+//             'store_id' => rand(1, 3), // sirf 1,2,3
+//             'coupon_type' => $couponTypes[array_rand($couponTypes)],
+//             'coupon_url' => 'https://example.com/coupon-' . $i,
+//             'start_date' => now(),
+//             'expires' => now()->addDays(rand(5, 30)),
+//             'discount_value' => rand(10, 70) . '%',
+//             'meta_keywords' => 'discount, sale, offer',
+//             'meta_description' => 'Best discount coupon ' . $i,
+//             'status' => rand(0, 1),
+//             'created_at' => now(),
+//             'updated_at' => now(),
+//         ];
+//     }
+
+//     DB::table('coupons')->insert($data);
+
+//     echo "<h1>100 Random Coupons Added Successfully</h1>";
+// }
+
+
+    public function upDate()
+    {
+        $coupon = DB::table('coupons')
+            ->where('discount_value', '600$')
+            ->update([
+                'name' => 'updated'
+
+            ]);
+    }
+
 
     public function couponDetails($storeSlug, $couponSlug)
     {
         // Pehle store check karein
         $store = Store::active()->where('slug', $storeSlug)->firstOrFail();
+        $pageTitle = $store->name;
 
         // Phir coupon check karein jo uss store ka ho
         $coupon = Coupon::active()
             ->where('slug', $couponSlug)
-            ->where('store_id', $store->id) // Ensure coupon belongs to this store
+            ->where('store_id', $store->id)
             ->with(['store', 'categories'])
-            ->firstOrFail();
+            ->firstOrFail(); 
 
-        return $coupon;
+        // dump($coupon);
+       return view('Template::coupon.details', compact('store','pageTitle','coupon'));
     }
 
     public function couponsFilter(Request $request)
@@ -188,7 +340,7 @@ class SiteController extends Controller
     public function couponsByStore($slug)
     {
         $store = Store::active()->where('slug', $slug)->firstOrFail();
-
+//  $category = Category::active()->where('slug', $slug)->firstOrFail();
         $pageTitle = "Coupons - " . $store->name;
         $coupons = $store->coupons()
             ->active()
@@ -380,7 +532,7 @@ class SiteController extends Controller
 
     public function campaigns($categoryId = 0)
     {
-        $pageTitle = 'All Campaigns';
+        $pageTitle = 'Stores';
         $campaigns = Campaign::running()->searchable(['title', 'description'])->whereHas('category', function ($query) {
             $query->active();
         });

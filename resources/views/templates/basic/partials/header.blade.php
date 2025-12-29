@@ -24,7 +24,7 @@
                                     </a>
                                 </li>
                             </ul>
-
+     
                             @include($activeTemplate . 'partials.language_selector')
                         </div>
                     </li>
@@ -42,8 +42,9 @@
                     @endforeach
 
                     <li class="nav-item">
-                        <a class="nav-link {{ menuActive('campaigns') }}" href="{{ route('campaigns') }}">
-                            @lang('Campaigns')
+                        <a class="nav-link {{ menuActive('stores') }}" href="{{ route('stores') }}">
+                            {{-- @lang('Campaigns')   --}}
+                            Store
                         </a>
                     </li>
                     <li class="nav-item">

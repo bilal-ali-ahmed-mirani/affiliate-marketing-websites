@@ -1,10 +1,16 @@
 <?php
 
+use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/clear', function () {
     \Illuminate\Support\Facades\Artisan::call('optimize:clear');
 });
+// Route::get('/add', function () {
+//     return 'helllo';
+// });
+    // Route::get('/add','addCoupon');
+// Route::get('/add', 'SiteController@addCoupon');  
 
 Route::get('cron', 'CronController@cron')->name('cron');
 
@@ -28,16 +34,17 @@ Route::controller('TicketController')->prefix('ticket')->name('ticket.')->group(
 // Stores Routes
 Route::controller('SiteController')->group(function () {
     Route::get('stores', 'stores')->name('stores');
-    Route::get('store/{slug}', 'storeDetails')->name('store.details');
+    Route::get('/add', 'add');
+    Route::get('store/{slug}', 'storeDetails')->name('store.details');  
 
-    Route::get('coupons', 'coupons')->name('coupons');
+    Route::get('store-filter/{slug}/{type}', 'storeDetailsFilter')->name('store.filter.details');
+
+    Route::get('coupons',    'coupons')->name('coupons');
      Route::get('store/{storeSlug}/{couponSlug}', 'couponDetails')->name('coupon.details');
     Route::get('coupons/filter', 'couponsFilter')->name('coupons.filter');
     Route::get('coupons/category/{slug}', 'couponsByCategory')->name('coupons.category');
-    Route::get('coupons/store/{slug}', 'couponsByStore')->name('coupons.store');
-
-
-
+    Route::get('coupons/store/{slug}', 'couponsByStore')->name('coupons.store');    
+ 
 
     Route::get('campaigns/{category_id?}', 'campaigns')->name('campaigns');
     Route::get('campaign/filter', 'campaignsFilter')->name('campaigns.filter');
@@ -63,4 +70,5 @@ Route::controller('SiteController')->group(function () {
 
     Route::get('/{slug}', 'pages')->name('pages');
     Route::get('/', 'index')->name('home');
+
 });

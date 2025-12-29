@@ -2,9 +2,21 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <div class="breadcrumb__wrapper">
+
+
+
+                <div class="breadcrumb__wrapper d-flex justify-content-center align-items-center gap-5">
+
+                    @if (isset($titleImage))
+                        <div class="card-item card-success-bg py-4">
+                            <img src="{{$titleImage}}"
+                                alt="{{$pageTitle}}" style="width: 80px">
+                        </div>
+                    @endif
                     <h3 class="breadcrumb__title mb-0">{{ __($pageTitle) }}</h3>
                 </div>
+
+
             </div>
         </div>
     </div>
