@@ -4,7 +4,7 @@
 @endphp
 <div class="category-section my-60">
     <div class="container">
-        <div class="section-heading">
+        {{-- <div class="section-heading">
             <h3 class="section-heading__title">
                 <span class="text--base">
                     {{ __($categoryContent?->data_values?->heading_base ?? '') }}
@@ -13,7 +13,7 @@
                     {{ __($categoryContent?->data_values?->heading_text ?? '') }}
                 </span>
             </h3>
-        </div>
+        </div> --}}
         <div class="row gy-4 justify-content-center">
             @foreach ($categories as $key => $category)
                 <div class="col-xxl-2 col-lg-3 col-sm-4 col-6">

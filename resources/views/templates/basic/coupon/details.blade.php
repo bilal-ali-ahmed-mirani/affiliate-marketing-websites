@@ -12,8 +12,16 @@
                     </div>
 
                     <section>
-                        <h3>Realted Coupon</h3>
-                        @include($activeTemplate . 'partials.popularCouponsCarde')
+                        <h4>Most popular Best Wig Outlet coupons.</h4>
+
+                        @forelse($coupons as $coupon)
+                            @include('Template::partials.popularCouponsCarde', [
+                                'coupon' => $coupon,
+                                'loopIteration' => $loop->iteration,
+                            ])
+                        @empty
+                            <p>No related coupons found.</p>
+                        @endforelse
                     </section>
                 </div>
                 <div class="col-lg-4">
@@ -22,6 +30,8 @@
             </div>
 
         </main>
-
+<div>
+     @include($activeTemplate . 'partials.couponCommentFrom')
+</div>
         @include($activeTemplate . 'partials.footer')
     @endsection

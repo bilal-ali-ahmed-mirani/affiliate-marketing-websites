@@ -8,7 +8,7 @@
                 <div class="breadcrumb__wrapper d-flex justify-content-center align-items-center gap-5">
 
                     @if (isset($titleImage))
-                        <div class="card-item card-success-bg py-4">
+                        <div class="rounded-circle bg-white d-flex justify-content-center align-items-center" style="width:120px;height:120px">
                             <img src="{{$titleImage}}"
                                 alt="{{$pageTitle}}" style="width: 80px">
                         </div>

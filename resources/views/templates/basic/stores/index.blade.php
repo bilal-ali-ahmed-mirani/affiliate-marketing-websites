@@ -3,14 +3,7 @@
     <div class="campaign-section mb-120 mt-60">
         <div class="container">
             <div class="row gy-4 align-items-start justify-content-center campaign-list">
-                <div class="col-xl-9 col-lg-8">
-                    <div class="loader-wrapper">
-                        <div class="loader"></div>
-                    </div>
-                    <div class="row gy-4 justify-content-center" id="campaigns">
-                        @include($activeTemplate . 'partials.stores')
-                    </div>
-                </div>
+               
                 <div class="col-xl-3 col-lg-4">
                     <div class="campaign-sidebar">
                         <div class="sidebar-item">
@@ -117,6 +110,14 @@
                                 @endforeach
                             </div>
                         </div>
+                    </div>
+                </div>
+                 <div class="col-xl-9 col-lg-8">
+                    <div class="loader-wrapper">
+                        <div class="loader"></div>
+                    </div>
+                    <div class="row gy-4 justify-content-center" id="campaigns">
+                        @include($activeTemplate . 'partials.stores')
                     </div>
                 </div>
             </div>

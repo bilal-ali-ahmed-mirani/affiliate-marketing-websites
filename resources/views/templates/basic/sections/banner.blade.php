@@ -34,7 +34,7 @@
                                     $marketingText = str_split(strip_tags($banner?->data_values?->marketing_text ?? ''));
                                 @endphp
                                 @foreach ($marketingText as $key => $char)
-                                    <span class="letter">
+                                    <span class=" ">
                                         @if ($key == 2)
                                             <img src="{{ asset($activeTemplateTrue . 'images/thumbs/st.png') }}" alt="img" />
                                         @endif
@@ -65,11 +65,11 @@
             </div>
         </div>
     </div>
-    <div class="brand-wrapper">
+    {{-- <div class="brand-wrapper">
         @foreach ($bannerFeatures as $feature)
             <span class="title">
                 {{ __($feature?->data_values?->feature_title ?? '') }}
             </span>
         @endforeach
-    </div>
+    </div> --}}
 </section>

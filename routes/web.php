@@ -44,6 +44,7 @@ Route::controller('SiteController')->group(function () {
     Route::get('coupons/filter', 'couponsFilter')->name('coupons.filter');
     Route::get('coupons/category/{slug}', 'couponsByCategory')->name('coupons.category');
     Route::get('coupons/store/{slug}', 'couponsByStore')->name('coupons.store');    
+     Route::get('store/{slug}/filter', 'storeDetailsFilterAjax')->name('store.details.filter');
  
 
     Route::get('campaigns/{category_id?}', 'campaigns')->name('campaigns');

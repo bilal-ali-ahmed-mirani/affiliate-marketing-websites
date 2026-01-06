@@ -1,52 +1,55 @@
-@props(['coupon', 'loopIteration' => 1])
-@php
-    $link = route('coupon.details', [
-        'storeSlug'  => $coupon->store->slug,
-        'couponSlug' => $coupon->slug,
-    ]);     
+    @props(['coupon', 'loopIteration' => 1])
+    @php
+        $link = route('coupon.details', [
+            'storeSlug'  => $coupon->store->slug,
+            'couponSlug' => $coupon->slug,
+        ]) . '?type=' . $coupon->coupon_type;
 
-    $bgClass = $loopIteration % 3 == 0
-        ? 'card-success-bg'
-        : ($loopIteration % 2 == 0 ? 'card-base-two-bg' : '');
-@endphp
+        $bgClass = $loopIteration % 3 == 0
+            ? 'card-success-bg'
+            : ($loopIteration % 2 == 0 ? 'card-base-two-bg' : '');
+    @endphp
 
-<div class="card-item d-flex justify-content-between align-items-center gap-5 {{ $bgClass }}">
+    <div class="card-item d-flex justify-content-between align-items-center gap-5 {{ $bgClass }}">
 
-    <div class="card-item__content d-flex gap-4">
-        <img style="width: 80px;border-radius:8px"
-             src="{{ asset('assets/images/stores') }}/{{ $coupon->store->thumbnail }}"
-             alt="{{ $coupon->name }}">
+        <div class="card-item__content d-flex gap-4">
 
-        <h5 class="card-item__title d-flex flex-column justify-content-center gap-2 my-0">
-            <a href="{{ $link }}" class="card-item__title-link">
-                {{ __($coupon->discount_value . ' off - ' . $coupon->name) }}
-            </a>
+            <div class="rounded-circle d-flex align-items-center justify-content-center bg-white" style="width: 100px;height:100px">
+                <img style="width: 60px;border-radius:8px"
+                    src="{{ asset('assets/images/stores') }}/{{ $coupon->store->thumbnail }}"
+                    alt="{{ $coupon->name }}">
 
-            <p style="font-size: 14px" class="my-0">
-                {{ $coupon->description }}
-            </p>
+            </div>
 
-            <!-- ✅ Expiry Added -->
-            <p style="font-size: 12px" class="my-0 text-muted">
-                <strong>Expires:</strong>
-                @if($coupon->expires)
-                    {{ \Carbon\Carbon::parse($coupon->expires)->format('d M Y') }}
-                @else
-                    <span class="text-success">No Expiry</span>
-                @endif
-            </p>
-        </h5>
-    </div>
+            <h5 class="card-item__title d-flex flex-column justify-content-center gap-2 my-0">
+                <a href="{{ $link }}" class="card-item__title-link">
+                    {{ __($coupon->discount_value . ' off - ' . $coupon->name) }}
+                </a>
 
-    <div>
-        <a style="display: flex !important;min-width:200px"
+                <p style="font-size: 14px" class="my-0">
+                    {{ $coupon->description }}
+                </p>
+
+                <!-- ✅ Expiry Added -->
+                <p style="font-size: 12px" class="my-0 text-muted">
+                    <strong>Expires:</strong>
+                    @if($coupon->expires)
+                        {{ \Carbon\Carbon::parse($coupon->expires)->format('d M Y') }}
+                    @else
+                        <span class="text-success">No Expiry</span>
+                    @endif
+                </p>
+            </h5>
+        </div>
+
+        <div>
+            <a style="display: flex !important;min-width:200px"
     href="{{ $link }}"
     class="btn btn-primary justify-content-center align-items-center gap-2">
 
         {{ $coupon->coupon_type === 'codes' ? 'Get Code' : 'Get Deal' }}
 
     </a>
+        </div>
 
     </div>
-
-</div>

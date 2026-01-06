@@ -5,12 +5,15 @@
 @endphp
 
 <div class="card-item {{ $bgClass }}">
-    <a href="{{ $link }}" class="card-item__thumb">
-        <img src="{{ asset('assets/images/stores') }}/{{ $store->thumbnail }}" alt="{{ $store->name }}">
-    </a>
+    <div class="d-flex justify-content-center align-items-center">
+
+        <a style="width: 200px" href="{{ $link }}" class="rounded-4 overflow-hidden d-block">
+            <img  src="{{ asset('assets/images/stores') }}/{{ $store->thumbnail }}" alt="{{ $store->name }}">
+        </a>
+    </div>
     <div class="card-item__content">
-        <h5 class="card-item__title text-center">
-            <a href="{{ $link }}" class="card-item__title-link">
+        <h5 class="card-item__title text-center mt-4">
+            <a href="{{ $link }}" class="card-item__title-link text-primary">
                 {{ __($store->name) }}
             </a>
         </h5>

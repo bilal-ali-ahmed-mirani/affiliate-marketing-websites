@@ -1,5 +1,5 @@
 @forelse($coupons as $coupon)
-    <div class="">
+    <div class="store-detail-card">
         <x-coupon-card :coupon="$coupon" :loop-iteration="$loop->iteration" />
     </div>
 @empty

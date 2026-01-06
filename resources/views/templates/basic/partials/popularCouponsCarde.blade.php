@@ -1,4 +1,4 @@
-@props(['coupon', 'loopIteration' => 1])
+@props(['coupon', 'loopIteration' => 20])
 @php
     $link = route('coupon.details', [
         'storeSlug'  => $coupon->store->slug,
@@ -10,7 +10,7 @@
         : ($loopIteration % 2 == 0 ? 'card-base-two-bg' : '');
 @endphp
 
-<div class="card-item d-flex justify-content-between align-items-center gap-5 {{ $bgClass }}">
+<div class="card-item d-flex justify-content-between align-items-center gap-5 {{ $bgClass }}" style="margin-top:10px;margin-left:0px;margin-bottom:20px; width:800px ">
 
     <div class="card-item__content d-flex gap-4">
         <img style="width: 80px;border-radius:8px"
@@ -23,7 +23,7 @@
             </a>
 
             <p style="font-size: 14px" class="my-0">
-                {{ $coupon->description }}
+                {{ $coupon->description}}
             </p>
 
             <!-- ✅ Expiry Added -->
